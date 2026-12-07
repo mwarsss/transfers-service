@@ -48,6 +48,8 @@ def _describe(error: dict) -> dict:
         return {"field": "body", "message": "request body must be a JSON object"}
 
     message = str(error.get("msg", "invalid value")).removeprefix("Value error, ")
+    # "amount: amount must be ..." reads badly; drop the repeated field name.
+    message = message.removeprefix(f"{field} ")
     if error.get("type") == "extra_forbidden":
         message = "unknown field"
     return {"field": field or source, "message": message}
