@@ -17,6 +17,7 @@ class Settings:
     pool_min_size: int = 1
     pool_max_size: int = 10
     db_timeout_seconds: float = 5.0
+    max_body_bytes: int = 16 * 1024  # a transfer request is ~100 bytes
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> "Settings":
@@ -32,6 +33,7 @@ class Settings:
             pool_min_size=int(env.get("DB_POOL_MIN_SIZE", "1")),
             pool_max_size=int(env.get("DB_POOL_MAX_SIZE", "10")),
             db_timeout_seconds=float(env.get("DB_TIMEOUT_SECONDS", "5")),
+            max_body_bytes=int(env.get("MAX_BODY_BYTES", str(16 * 1024))),
         )
 
     def conninfo(self) -> str:

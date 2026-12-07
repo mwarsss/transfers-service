@@ -1,6 +1,5 @@
 """HTTP layer. Run with: uvicorn --factory app.main:create_app"""
 
-import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -15,6 +14,8 @@ from app import service
 from app.config import Settings
 from app.db import create_pool, get_pool
 from app.errors import register_error_handlers
+from app.log import configure_logging
+from app.middleware import RequestContextMiddleware
 from app.models import (
     BIGINT_MAX,
     CreateTransferRequest,
@@ -22,8 +23,6 @@ from app.models import (
     TransferList,
     TransferStatus,
 )
-
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 router = APIRouter()
 
@@ -95,6 +94,7 @@ def list_customer_transfers(
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    configure_logging()
     pool = create_pool(settings)
 
     @asynccontextmanager
@@ -113,5 +113,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.pool = pool
     register_error_handlers(app)
+    app.add_middleware(RequestContextMiddleware, max_body_bytes=settings.max_body_bytes)
     app.include_router(router)
     return app

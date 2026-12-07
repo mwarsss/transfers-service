@@ -1,8 +1,10 @@
 """One error format for every failure:
 
-    {"error": {"code": "VALIDATION_ERROR", "message": "...", "details": [...]}}
+    {"error": {"code": "VALIDATION_ERROR", "message": "...", "details": [...],
+               "requestId": "..."}}
 
-`code` is stable, for programs; `message` is for people.
+`code` is stable, for programs; `message` is for people; `requestId` matches
+the X-Request-ID header and the server logs, for support.
 """
 
 import logging
@@ -14,6 +16,7 @@ from fastapi.responses import JSONResponse
 from psycopg_pool import PoolTimeout
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.context import request_id_var
 from app.exceptions import (
     DomainError,
     IdempotencyKeyReused,
@@ -47,6 +50,7 @@ def error_response(
     body: dict = {"code": code, "message": message}
     if details:
         body["details"] = details
+    body["requestId"] = request_id_var.get()
     return JSONResponse(status_code=status_code, content={"error": body})
 
 
@@ -86,7 +90,11 @@ def register_error_handlers(app: FastAPI) -> None:
     # Unknown routes (404) and wrong methods (405) use the same format.
     @app.exception_handler(StarletteHTTPException)
     def handle_http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
-        code = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}.get(exc.status_code, "HTTP_ERROR")
+        code = {
+            404: "NOT_FOUND",
+            405: "METHOD_NOT_ALLOWED",
+            413: "PAYLOAD_TOO_LARGE",
+        }.get(exc.status_code, "HTTP_ERROR")
         response = error_response(exc.status_code, code, str(exc.detail))
         if exc.headers:
             response.headers.update(exc.headers)
@@ -98,8 +106,5 @@ def register_error_handlers(app: FastAPI) -> None:
         logger.error("database unavailable: %s", exc)
         return error_response(503, "SERVICE_UNAVAILABLE", "The database is unavailable. Try again.")
 
-    @app.exception_handler(Exception)
-    def handle_unexpected(_: Request, exc: Exception) -> JSONResponse:
-        # Log the details for us; never leak SQL or stack traces to the client.
-        logger.exception("unhandled error", exc_info=exc)
-        return error_response(500, "INTERNAL_ERROR", "Something went wrong on our side.")
+    # Anything else becomes a generic 500 in app/middleware.py, which logs the
+    # details for us and never leaks SQL or stack traces to the client.

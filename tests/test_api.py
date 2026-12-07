@@ -1,5 +1,6 @@
 """API tests: every endpoint, happy paths and failures, against a real database."""
 
+import logging
 from datetime import datetime
 
 import pytest
@@ -385,3 +386,11 @@ def test_openapi_docs_are_served(client):
         "/transfers/{transfer_id}/cancel",
         "/customers/{customer_id}/transfers",
     }
+
+
+def test_successful_health_checks_are_not_access_logged(client, conn, caplog):
+    with caplog.at_level(logging.INFO, logger="transfers.access"):
+        assert client.get("/health").status_code == 200
+        assert client.get("/transfers/999").status_code == 404
+    paths = [r.path for r in caplog.records if r.name == "transfers.access"]
+    assert paths == ["/transfers/999"]
