@@ -8,6 +8,11 @@ dependencies = [
     "fastapi>=0.165,<1",
     "psycopg[binary,pool]>=3.3,<4",
     "uvicorn>=0.56,<1",
+    # Faster event loop and HTTP parser, picked up by uvicorn automatically.
+    # Only these two, not uvicorn[standard], which also brings file watching,
+    # websockets, dotenv and YAML that this API never uses.
+    "uvloop>=0.23,<1; sys_platform != 'win32'",
+    "httptools>=0.9,<1",
 ]
 
 [dependency-groups]

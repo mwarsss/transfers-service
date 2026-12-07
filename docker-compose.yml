@@ -44,6 +44,7 @@ services:
       # The least-privilege account, never the owner (see db/schema.sql).
       DB_USER: ${APP_DB_USER}
       DB_PASSWORD: ${APP_DB_PASSWORD}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
     ports:
       - "${API_PORT:-8000}:8000"
     # Container hardening: the API needs no root, no Linux capabilities and no
