@@ -1,0 +1,63 @@
+# One command starts PostgreSQL (with schema + sample data) and the API:
+#   cp .env.example .env && docker compose up --build
+# Run the test suite in containers:
+#   docker compose run --rm tests
+
+name: transfers-service
+
+x-db-env: &db-env
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: ${POSTGRES_DB:?set POSTGRES_DB in .env (cp .env.example .env)}
+  DB_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env (cp .env.example .env)}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (cp .env.example .env)}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Run once, in name order, when the data volume is empty.
+      # To reload them: docker compose down -v && docker compose up --build
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./db/queries.sql:/queries/queries.sql:ro
+    # No ports published: only the API talks to the database, over the
+    # compose network. Use `docker compose exec db psql ...` for SQL.
+    healthcheck:
+      # -h 127.0.0.1: during first-time init PostgreSQL listens only on a
+      # socket, so this stays unhealthy until schema and seed have loaded.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      target: runtime
+    environment: *db-env
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  tests:
+    build:
+      context: .
+      target: test
+    environment: *db-env  # tests create and use a separate "<DB_NAME>_test" database
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: ["test"]  # not started by `docker compose up`
+
+volumes:
+  pgdata:
