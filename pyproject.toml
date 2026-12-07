@@ -1,0 +1,37 @@
+[project]
+name = "transfers-service"
+version = "0.1.0"
+description = "First version of a USD transfers service: PostgreSQL, FastAPI, Docker."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.165,<1",
+    "psycopg[binary,pool]>=3.3,<4",
+    "uvicorn>=0.56,<1",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "pytest>=8.4",
+    "ruff>=0.14",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["db: needs a PostgreSQL server (set DB_* environment variables)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S"]
+ignore = ["S101"]  # assert is how pytest tests are written
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]  # test-only dummy passwords
