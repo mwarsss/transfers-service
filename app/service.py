@@ -30,42 +30,50 @@ def create_transfer(
     fee, total = calculate_total(request.amount)
 
     try:
-        with conn.transaction():
-            if not repo.customer_exists(conn, request.customer_id):
-                raise UnknownCustomer(f"Customer {request.customer_id} does not exist.")
-            if not repo.recipient_belongs_to(conn, request.recipient_id, request.customer_id):
-                raise RecipientNotOwned(
-                    f"Recipient {request.recipient_id} is not a saved recipient "
-                    f"of customer {request.customer_id}.",
-                )
-            row = repo.insert_transfer(
-                conn,
-                customer_id=request.customer_id,
-                recipient_id=request.recipient_id,
-                amount=request.amount,
-                fee=fee,
-                total=total,
-                idempotency_key=idempotency_key,
-            )
+        row = repo.insert_transfer(
+            conn,
+            customer_id=request.customer_id,
+            recipient_id=request.recipient_id,
+            amount=request.amount,
+            fee=fee,
+            total=total,
+            idempotency_key=idempotency_key,
+        )
     except errors.ForeignKeyViolation:
-        # The customer or recipient was deleted between our check and the insert.
-        # The composite foreign key caught it; report it like the checks above.
+        # Only possible if the recipient is deleted while we insert; the
+        # composite foreign key catches it.
         raise RecipientNotOwned("The customer or recipient no longer exists.") from None
 
     if row is not None:
-        return CreateResult(row, replayed=False)
+        return CreateResult(row, replayed=False)  # the hot path: one round trip
+    return _explain_no_insert(conn, request, idempotency_key)
 
-    # The key was used before: same request -> return the original transfer;
-    # different request -> refuse (IETF Idempotency-Key draft: 422).
-    existing = repo.get_transfer_by_idempotency_key(conn, request.customer_id, idempotency_key)
-    if existing is None:  # pragma: no cover - the row cannot vanish: transfers are never deleted
-        raise RuntimeError("idempotency conflict without an existing transfer")
-    if (existing["recipient_id"], existing["amount"]) != (request.recipient_id, request.amount):
-        raise IdempotencyKeyReused(
-            "This Idempotency-Key was already used for a different transfer. "
-            "Use a new key for a new transfer.",
-        )
-    return CreateResult(existing, replayed=True)
+
+def _explain_no_insert(
+    conn: Conn, request: CreateTransferRequest, idempotency_key: str | None
+) -> CreateResult:
+    """The insert created nothing. Work out why: an idempotent retry, or a bad request."""
+    if idempotency_key is not None:
+        existing = repo.get_transfer_by_idempotency_key(conn, request.customer_id, idempotency_key)
+        if existing is not None:
+            # Same request -> return the original; different -> refuse (IETF draft: 422).
+            same = (existing["recipient_id"], existing["amount"]) == (
+                request.recipient_id,
+                request.amount,
+            )
+            if not same:
+                raise IdempotencyKeyReused(
+                    "This Idempotency-Key was already used for a different transfer. "
+                    "Use a new key for a new transfer."
+                )
+            return CreateResult(existing, replayed=True)
+
+    if not repo.customer_exists(conn, request.customer_id):
+        raise UnknownCustomer(f"Customer {request.customer_id} does not exist.")
+    raise RecipientNotOwned(
+        f"Recipient {request.recipient_id} is not a saved recipient "
+        f"of customer {request.customer_id}."
+    )
 
 
 def get_transfer(conn: Conn, transfer_id: int) -> dict:

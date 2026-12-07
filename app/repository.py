@@ -23,14 +23,6 @@ def customer_exists(conn: Conn, customer_id: int) -> bool:
     return row is not None
 
 
-def recipient_belongs_to(conn: Conn, recipient_id: int, customer_id: int) -> bool:
-    row = conn.execute(
-        "SELECT 1 FROM recipients WHERE id = %s AND customer_id = %s",
-        (recipient_id, customer_id),
-    ).fetchone()
-    return row is not None
-
-
 def insert_transfer(
     conn: Conn,
     *,
@@ -41,17 +33,33 @@ def insert_transfer(
     total: Decimal,
     idempotency_key: str | None,
 ) -> DictRow | None:
-    """Insert a PENDING transfer. Returns None if this customer already used the
-    idempotency key; a concurrent insert with the same key waits for the first
-    to commit and then lands here too, so it can never create a duplicate."""
+    """Insert a PENDING transfer in one statement (one round trip, atomic).
+
+    INSERT ... SELECT FROM recipients inserts a row only if the recipient
+    exists *and* belongs to the customer. Returns None, inserting nothing, if:
+      * the recipient is not the customer's (or either does not exist), or
+      * this customer already used the idempotency key. A concurrent insert
+        with the same key waits for the first to commit, then lands here
+        too, so it can never create a duplicate.
+    The caller works out which case it was, off the hot path.
+    """
     return conn.execute(
         f"""
         INSERT INTO transfers (customer_id, recipient_id, amount, fee, total, idempotency_key)
-        VALUES (%s, %s, %s, %s, %s, %s)
+        SELECT r.customer_id, r.id, %(amount)s, %(fee)s, %(total)s, %(key)s
+        FROM recipients r
+        WHERE r.id = %(recipient_id)s AND r.customer_id = %(customer_id)s
         ON CONFLICT (customer_id, idempotency_key) DO NOTHING
         RETURNING {COLUMNS}
         """,  # noqa: S608 - COLUMNS is a constant, not user input
-        (customer_id, recipient_id, amount, fee, total, idempotency_key),
+        {
+            "customer_id": customer_id,
+            "recipient_id": recipient_id,
+            "amount": amount,
+            "fee": fee,
+            "total": total,
+            "key": idempotency_key,
+        },
     ).fetchone()
 
 
