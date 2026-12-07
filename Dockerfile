@@ -1,8 +1,11 @@
 # syntax=docker/dockerfile:1
+# Base images are pinned by digest (the tag is kept for readability), so a
+# build always uses the exact bytes that were tested. Dependabot proposes
+# digest updates as pull requests.
 
 # ---- deps: install locked dependencies into /opt/venv -------------------
-FROM python:3.14-slim AS deps
-COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /usr/local/bin/uv
+FROM python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS deps
+COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff /uv /usr/local/bin/uv
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -22,7 +25,7 @@ COPY tests ./tests
 CMD ["pytest", "-q"]
 
 # ---- runtime: small image, no build tools, non-root ----------------------
-FROM python:3.14-slim AS runtime
+FROM python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS runtime
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1

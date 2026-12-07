@@ -7,7 +7,7 @@ name: transfers-service
 
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?set it in .env (cp .env.example .env)}
       POSTGRES_USER: ${POSTGRES_USER:?set it in .env (cp .env.example .env)}
@@ -46,6 +46,15 @@ services:
       DB_PASSWORD: ${APP_DB_PASSWORD}
     ports:
       - "${API_PORT:-8000}:8000"
+    # Container hardening: the API needs no root, no Linux capabilities and no
+    # writable filesystem, so it gets none. An attacker who got code execution
+    # could not modify the app, install tools or escalate privileges.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       db:
         condition: service_healthy

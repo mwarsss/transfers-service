@@ -4,8 +4,13 @@ on:
   push:
   pull_request:
 
+# Least privilege for the workflow token: read the code, nothing else.
 permissions:
   contents: read
+
+# Third-party actions are pinned to full commit SHAs, not tags: a tag can be
+# moved to malicious code (as happened to 76 of 77 trivy-action tags in March
+# 2026); a commit SHA cannot. Dependabot proposes updates.
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -18,15 +23,15 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
         env:
           POSTGRES_DB: transfers
-          POSTGRES_USER: transfers
+          POSTGRES_USER: transfers_owner
           POSTGRES_PASSWORD: ci-only-password  # throwaway CI container, not a real secret
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U transfers -d transfers"
+          --health-cmd "pg_isready -U transfers_owner -d transfers"
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
@@ -34,11 +39,13 @@ jobs:
       DB_HOST: localhost
       DB_PORT: "5432"
       DB_NAME: transfers
-      DB_USER: transfers
+      DB_USER: transfers_owner  # owner: the tests create their own least-privilege login
       DB_PASSWORD: ci-only-password
     steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
       - name: Install dependencies (exactly as locked)
@@ -47,8 +54,14 @@ jobs:
         run: uv run ruff check .
       - name: Check formatting
         run: uv run ruff format --check .
+      - name: Lint the CI workflows for security issues
+        run: uvx zizmor==1.33.1 --offline .github/workflows
       - name: Run tests
         run: uv run pytest -v
+      - name: Audit dependencies for known vulnerabilities
+        run: |
+          uv export --frozen --no-dev --format requirements-txt -o requirements-audit.txt
+          uvx pip-audit==2.10.1 --requirement requirements-audit.txt --disable-pip --strict
 
   docker:
     name: Docker build and smoke test
@@ -56,7 +69,9 @@ jobs:
     needs: test
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Start the stack exactly as the README says
         run: |
           cp .env.example .env
