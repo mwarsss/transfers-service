@@ -95,8 +95,8 @@ def test_float_input_is_refused():
         (100, "100.00"),
         (10.1, "10.10"),  # via str(): no binary float noise
         ("250.5", "250.50"),
-        (" 99.99 ", "99.99"),
-        ("1e3", "1000.00"),
+        ("99.99", "99.99"),
+        (1e3, "1000.00"),  # a JSON number in exponent form is still a number
         (Decimal("10"), "10.00"),
     ],
 )
@@ -106,7 +106,15 @@ def test_parse_amount_accepts_numbers_and_numeric_strings(raw, expected):
     assert str(parsed) == expected
 
 
-@pytest.mark.parametrize("raw", [True, False, None, [], {}, "abc", "", "10,00", "nan", "0x10"])
+@pytest.mark.parametrize(
+    "raw",
+    [
+        *(True, False, None, [], {}),
+        *("abc", "", "10,00", "nan", "Infinity", "0x10"),
+        # Python's Decimal() accepts all of these; a money API should not:
+        *("1_000.00", "1e3", " 99.99 ", "+50", ".5", "50.", "\u0661\u0660\u0660"),
+    ],
+)
 def test_parse_amount_rejects_non_numbers(raw):
     with pytest.raises(InvalidAmountError):
         parse_amount(raw)

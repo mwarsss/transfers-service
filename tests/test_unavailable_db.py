@@ -57,3 +57,9 @@ def test_missing_settings_fail_fast():
 def test_password_is_not_in_repr():
     settings = Settings("h", 5432, "n", "u", "s3cret-value")
     assert "s3cret-value" not in repr(settings)
+
+
+def test_connections_carry_server_side_timeouts():
+    conninfo = Settings("h", 5432, "n", "u", "p", statement_timeout_ms=1234).conninfo()
+    assert "statement_timeout=1234" in conninfo
+    assert "idle_in_transaction_session_timeout=2468" in conninfo

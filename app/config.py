@@ -18,6 +18,7 @@ class Settings:
     pool_max_size: int = 10
     db_timeout_seconds: float = 5.0
     max_body_bytes: int = 16 * 1024  # a transfer request is ~100 bytes
+    statement_timeout_ms: int = 5000
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> "Settings":
@@ -34,6 +35,7 @@ class Settings:
             pool_max_size=int(env.get("DB_POOL_MAX_SIZE", "10")),
             db_timeout_seconds=float(env.get("DB_TIMEOUT_SECONDS", "5")),
             max_body_bytes=int(env.get("MAX_BODY_BYTES", str(16 * 1024))),
+            statement_timeout_ms=int(env.get("DB_STATEMENT_TIMEOUT_MS", "5000")),
         )
 
     def conninfo(self) -> str:
@@ -46,4 +48,10 @@ class Settings:
             password=self.db_password,
             connect_timeout=max(1, int(self.db_timeout_seconds)),
             application_name="transfers-service",
+            # Server-side limits, so a stuck query or an abandoned transaction
+            # cannot hold a pooled connection (or row locks) forever.
+            options=(
+                f"-c statement_timeout={self.statement_timeout_ms} "
+                f"-c idle_in_transaction_session_timeout={self.statement_timeout_ms * 2}"
+            ),
         )

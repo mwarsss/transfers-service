@@ -15,6 +15,7 @@ The fix uses Decimal (exact base-10 arithmetic), rounds half-up to the cent,
 applies the USD 2.00 minimum, and refuses amounts outside the allowed range.
 """
 
+import re
 from decimal import ROUND_HALF_UP, Decimal
 
 FEE_RATE = Decimal("0.03")
@@ -22,6 +23,10 @@ MIN_FEE = Decimal("2.00")
 MIN_AMOUNT = Decimal("10.00")
 MAX_AMOUNT = Decimal("1000.00")
 CENT = Decimal("0.01")
+
+# Plain decimal notation only. Python's Decimal() alone would also accept
+# "1_000", "1e3", " 10 " and "Infinity", which a money API should refuse.
+_DECIMAL_STRING = re.compile(r"-?[0-9]+(\.[0-9]+)?")
 
 
 class InvalidAmountError(ValueError):
@@ -36,8 +41,10 @@ def parse_amount(value: object) -> Decimal:
     """
     if isinstance(value, bool) or not isinstance(value, int | float | str | Decimal):
         raise InvalidAmountError("amount must be a number or a numeric string, e.g. 100.00")
+    if isinstance(value, str) and not _DECIMAL_STRING.fullmatch(value):
+        raise InvalidAmountError("amount must be a number, e.g. 100.00")
     try:
-        amount = Decimal(value) if isinstance(value, Decimal) else Decimal(str(value).strip())
+        amount = value if isinstance(value, Decimal) else Decimal(str(value))
     except ArithmeticError:
         raise InvalidAmountError("amount must be a number, e.g. 100.00") from None
     validate_amount(amount)

@@ -1,5 +1,8 @@
 """The API's database account can do its job and nothing more."""
 
+from dataclasses import replace
+
+import psycopg
 import pytest
 from psycopg import errors
 
@@ -54,3 +57,12 @@ def test_app_user_can_do_what_the_api_needs(app_conn, people, transfer_id):
 def test_app_user_cannot_destroy_or_rewrite_data(app_conn, transfer_id, statement):
     with pytest.raises(errors.InsufficientPrivilege):
         app_conn.execute(statement)
+
+
+def test_api_connections_have_a_statement_timeout(database):
+    with psycopg.connect(database.conninfo()) as c:
+        assert c.execute("SHOW statement_timeout").fetchone() == ("5s",)
+
+    quick = replace(database, statement_timeout_ms=200)
+    with psycopg.connect(quick.conninfo()) as c, pytest.raises(errors.QueryCanceled):
+        c.execute("SELECT pg_sleep(5)")
