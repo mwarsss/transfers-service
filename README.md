@@ -185,7 +185,7 @@ HTTP ─▶ middleware.py   request id, security headers, body cap, access log, 
 | HTTP | Client-supplied `X-Request-ID` values are accepted only if short and alphanumeric, so they can't inject log lines. 500s never include internals. |
 | Container | Non-root user, read-only filesystem, all Linux capabilities dropped, `no-new-privileges`. The database port isn't published. |
 | Secrets | Nothing real is committed. Compose refuses to start without a `.env`, and the password is excluded from the settings `repr`. |
-| Supply chain | Locked dependencies (`uv.lock`), images pinned by digest, actions pinned by commit SHA (a tag can be repointed: 76 of 77 `trivy-action` tags were in March 2026), `pip-audit` in CI, and Dependabot for updates. |
+| Supply chain | Locked dependencies (`uv.lock`), images pinned by digest, actions pinned by commit SHA (a tag can be repointed: 76 of 77 `trivy-action` tags were in March 2026), `pip-audit` in CI, and Dependabot configured for updates (paused until this submission is reviewed; it ignores major image upgrades, which need a migration). |
 
 ## Performance
 
