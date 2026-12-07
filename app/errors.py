@@ -1,0 +1,87 @@
+"""One error format for every failure:
+
+    {"error": {"code": "VALIDATION_ERROR", "message": "...", "details": [...]}}
+
+`code` is stable, for programs; `message` is for people.
+"""
+
+import logging
+
+import psycopg
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from psycopg_pool import PoolTimeout
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+logger = logging.getLogger("transfers")
+
+
+class ApiError(Exception):
+    def __init__(self, status_code: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+
+
+def error_response(
+    status_code: int, code: str, message: str, details: list[dict] | None = None
+) -> JSONResponse:
+    body: dict = {"code": code, "message": message}
+    if details:
+        body["details"] = details
+    return JSONResponse(status_code=status_code, content={"error": body})
+
+
+def _describe(error: dict) -> dict:
+    """Turn one pydantic error into {"field": ..., "message": ...}."""
+    location = [str(part) for part in error.get("loc", ())]
+    source = location[0] if location else ""
+    field = ".".join(location[1:])
+
+    if error.get("type") == "json_invalid":
+        return {"field": "body", "message": "request body is not valid JSON"}
+    if error.get("type") == "missing" and location == ["body"]:
+        return {"field": "body", "message": "a JSON request body is required"}
+    if source == "body" and field == "" and error.get("type") == "model_attributes_type":
+        return {"field": "body", "message": "request body must be a JSON object"}
+
+    message = str(error.get("msg", "invalid value")).removeprefix("Value error, ")
+    if error.get("type") == "extra_forbidden":
+        message = "unknown field"
+    return {"field": field or source, "message": message}
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(ApiError)
+    def handle_api_error(_: Request, exc: ApiError) -> JSONResponse:
+        return error_response(exc.status_code, exc.code, exc.message)
+
+    # FastAPI answers invalid input with 422 by default; the brief asks for 400.
+    @app.exception_handler(RequestValidationError)
+    def handle_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+        details = [_describe(e) for e in exc.errors()]
+        summary = "; ".join(f"{d['field']}: {d['message']}" for d in details)
+        return error_response(400, "VALIDATION_ERROR", f"Invalid request. {summary}", details)
+
+    # Unknown routes (404) and wrong methods (405) use the same format.
+    @app.exception_handler(StarletteHTTPException)
+    def handle_http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+        code = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}.get(exc.status_code, "HTTP_ERROR")
+        response = error_response(exc.status_code, code, str(exc.detail))
+        if exc.headers:
+            response.headers.update(exc.headers)
+        return response
+
+    @app.exception_handler(PoolTimeout)
+    @app.exception_handler(psycopg.OperationalError)
+    def handle_db_unavailable(_: Request, exc: Exception) -> JSONResponse:
+        logger.error("database unavailable: %s", exc)
+        return error_response(503, "SERVICE_UNAVAILABLE", "The database is unavailable. Try again.")
+
+    @app.exception_handler(Exception)
+    def handle_unexpected(_: Request, exc: Exception) -> JSONResponse:
+        # Log the details for us; never leak SQL or stack traces to the client.
+        logger.exception("unhandled error", exc_info=exc)
+        return error_response(500, "INTERNAL_ERROR", "Something went wrong on our side.")
