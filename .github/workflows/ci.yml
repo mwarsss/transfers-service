@@ -93,7 +93,7 @@ jobs:
       - name: Run the reporting queries against the seeded database
         run: docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /queries/queries.sql'
       - name: Run the test suite in its container
-        run: docker compose run --rm tests
+        run: docker compose run --rm --build tests
       - name: Show logs on failure
         if: failure()
         run: docker compose logs

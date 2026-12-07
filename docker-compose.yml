@@ -1,7 +1,7 @@
 # One command starts PostgreSQL (with schema + sample data) and the API:
 #   cp .env.example .env && docker compose up --build
 # Run the test suite in containers:
-#   docker compose run --rm tests
+#   docker compose run --rm --build tests
 
 name: transfers-service
 

@@ -88,8 +88,11 @@ docker compose down -v && docker compose up --build
 **In Docker (nothing else to install):**
 
 ```bash
-docker compose run --rm tests
+docker compose run --rm --build tests
 ```
+
+`--build` matters: without it, Compose reuses a test image built earlier and
+would test old code.
 
 **Locally**, with [uv](https://docs.astral.sh/uv/) and any PostgreSQL server:
 
