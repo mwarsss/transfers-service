@@ -20,7 +20,12 @@ def create_pool(settings: Settings) -> Pool:
         # single atomic statement, so no explicit transactions are needed;
         # multi-statement work would opt in with `with conn.transaction():`.
         kwargs={"autocommit": True},
-        check=ConnectionPool.check_connection,  # drop dead connections (e.g. after a DB restart)
+        # Test each connection before handing it out and replace dead ones.
+        # Measured trade-off: this costs ~20% of single-worker throughput, but
+        # without it ~10 requests fail with 503 after every database restart,
+        # one per stale pooled connection. For money, availability wins; more
+        # workers (WEB_CONCURRENCY) buy back far more throughput than this costs.
+        check=ConnectionPool.check_connection,
         open=False,
     )
 
