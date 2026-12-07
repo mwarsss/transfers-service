@@ -7,6 +7,17 @@ customer pays amount + fee. Amounts must be between USD 10 and USD 1,000.
 **Stack:** Python 3.14, FastAPI, PostgreSQL 17 (psycopg 3, plain SQL, no ORM),
 pytest, Docker Compose, GitHub Actions.
 
+| Task | Where |
+|---|---|
+| 1. Database | [`db/schema.sql`](db/schema.sql), [`db/seed.sql`](db/seed.sql), [`db/queries.sql`](db/queries.sql) |
+| 2. Fee fix | [`app/fees.py`](app/fees.py), [`tests/test_fees.py`](tests/test_fees.py) |
+| 3. API + tests | [`app/`](app), [`tests/`](tests) |
+| 4. Run anywhere | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`.env.example`](.env.example), [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| 5. Presentation | [`scripts/demo.sh`](scripts/demo.sh) |
+
+**Status:** Tasks 1 to 4 are complete. Not built, by choice: a web or mobile
+UI, authentication and pagination (see [What I would do next](#what-i-would-do-next)).
+
 ## Where I focused, and why
 
 **Backend and data integrity.** A service that moves money has to stay correct
@@ -121,8 +132,10 @@ Every error has the same shape, with a stable `code` for programs and a
 1. `amount * 0.3` charged 30% instead of 3%.
 2. `fee == 2` compared instead of assigning, so the minimum never applied.
 3. `round(fee)` rounded to whole dollars.
-4. Float arithmetic: `117.50 * 0.03` is stored as `3.52499…`, and Python's
-   `round` uses banker's rounding, so the result is 3.52 instead of 3.53.
+4. Float arithmetic: `117.50 * 0.03` prints as `3.525` but is really stored
+   as `3.52499999999999991…` (see `Decimal(117.5 * 0.03)`), so
+   `round(x, 2)` gives 3.52 instead of 3.53. Python's `round` also uses
+   banker's rounding (half to even), which is not how money is rounded.
 5. Nothing rejected amounts outside 10 to 1,000.
 
 The fix uses `Decimal`, `ROUND_HALF_UP` to the cent, and `max(fee, 2.00)`.
