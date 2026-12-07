@@ -14,7 +14,8 @@ import pytest
 from psycopg.rows import dict_row
 
 from app import service
-from app.errors import ApiError
+from app.errors import status_for
+from app.exceptions import DomainError
 from app.models import CreateTransferRequest
 
 pytestmark = pytest.mark.db
@@ -31,7 +32,7 @@ def run_in_parallel(database, fn):
             barrier.wait()
             try:
                 return fn(conn)
-            except ApiError as exc:
+            except DomainError as exc:
                 return exc
 
     with ThreadPoolExecutor(WORKERS) as pool:
@@ -43,11 +44,11 @@ def test_simultaneous_cancels_succeed_exactly_once(database, client, make_transf
 
     results = run_in_parallel(database, lambda conn: service.cancel_transfer(conn, transfer_id))
 
-    successes = [r for r in results if not isinstance(r, ApiError)]
-    conflicts = [r for r in results if isinstance(r, ApiError)]
+    successes = [r for r in results if not isinstance(r, DomainError)]
+    conflicts = [r for r in results if isinstance(r, DomainError)]
     assert len(successes) == 1
     assert len(conflicts) == WORKERS - 1
-    assert {c.status_code for c in conflicts} == {409}
+    assert {status_for(c) for c in conflicts} == {409}
 
 
 def test_simultaneous_retries_with_one_key_create_one_transfer(database, conn, people):
@@ -59,7 +60,7 @@ def test_simultaneous_retries_with_one_key_create_one_transfer(database, conn, p
         database, lambda c: service.create_transfer(c, request, idempotency_key="double-click")
     )
 
-    assert all(not isinstance(r, ApiError) for r in results), results
+    assert all(not isinstance(r, DomainError) for r in results), results
     assert sum(not r.replayed for r in results) == 1
     assert len({r.transfer["id"] for r in results}) == 1
     rows = conn.execute("SELECT amount FROM transfers").fetchall()

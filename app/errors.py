@@ -14,15 +14,31 @@ from fastapi.responses import JSONResponse
 from psycopg_pool import PoolTimeout
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.exceptions import (
+    DomainError,
+    IdempotencyKeyReused,
+    InvalidTransferRequest,
+    NotFound,
+    TransferNotCancellable,
+)
+
 logger = logging.getLogger("transfers")
 
+# The one place business-rule failures become HTTP status codes.
+# Subclasses inherit their parent's status (UnknownCustomer -> 400).
+DOMAIN_STATUS: dict[type[DomainError], int] = {
+    InvalidTransferRequest: 400,
+    NotFound: 404,
+    TransferNotCancellable: 409,
+    IdempotencyKeyReused: 422,
+}
 
-class ApiError(Exception):
-    def __init__(self, status_code: int, code: str, message: str) -> None:
-        super().__init__(message)
-        self.status_code = status_code
-        self.code = code
-        self.message = message
+
+def status_for(exc: DomainError) -> int:
+    for cls in type(exc).__mro__:
+        if cls in DOMAIN_STATUS:
+            return DOMAIN_STATUS[cls]
+    return 500  # an unmapped DomainError is our bug, not the client's (a test guards this)
 
 
 def error_response(
@@ -56,9 +72,9 @@ def _describe(error: dict) -> dict:
 
 
 def register_error_handlers(app: FastAPI) -> None:
-    @app.exception_handler(ApiError)
-    def handle_api_error(_: Request, exc: ApiError) -> JSONResponse:
-        return error_response(exc.status_code, exc.code, exc.message)
+    @app.exception_handler(DomainError)
+    def handle_domain_error(_: Request, exc: DomainError) -> JSONResponse:
+        return error_response(status_for(exc), exc.code, exc.message)
 
     # FastAPI answers invalid input with 422 by default; the brief asks for 400.
     @app.exception_handler(RequestValidationError)
