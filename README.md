@@ -131,7 +131,7 @@ CI (`.github/workflows/ci.yml`) runs on every push:
 ```bash
 curl -X POST http://localhost:8000/transfers \
   -H 'Content-Type: application/json' \
-  -H 'Idempotency-Key: 6f1c2a90-order-1' \
+  -H 'Idempotency-Key: order-2026-0001' \
   -d '{"customerId": 1, "recipientId": 1, "amount": "117.50"}'
 ```
 

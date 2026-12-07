@@ -1,0 +1,2 @@
+# Reviewed false positive: an example Idempotency-Key in an earlier README, not a secret.
+e2d935d62066099451f91f233c2627490cc8f929:README.md:generic-api-key:99
