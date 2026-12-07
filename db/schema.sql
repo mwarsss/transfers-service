@@ -114,4 +114,28 @@ CREATE TRIGGER transfers_guard_update
     BEFORE UPDATE ON transfers
     FOR EACH ROW EXECUTE FUNCTION transfers_guard_update();
 
+
+-- Least privilege. The API never connects as the owner/superuser: it logs in
+-- as a user in the transfers_app group (created by 03-app-user.sh), which can
+-- only do what the API needs:
+--   * read customers and recipients
+--   * read and create transfers
+--   * change a transfer's status and updated_at, and nothing else
+-- No DELETE, no TRUNCATE, no DDL. If the API were ever compromised (for
+-- example through SQL injection), it still could not erase or rewrite money
+-- history, or alter the schema.
+DO $$
+BEGIN
+    -- Roles are cluster-wide, so another database may already have created it.
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'transfers_app') THEN
+        CREATE ROLE transfers_app NOLOGIN;
+    END IF;
+END;
+$$;
+
+GRANT USAGE ON SCHEMA public TO transfers_app;
+GRANT SELECT ON customers, recipients TO transfers_app;
+GRANT SELECT, INSERT ON transfers TO transfers_app;
+GRANT UPDATE (status, updated_at) ON transfers TO transfers_app;
+
 COMMIT;

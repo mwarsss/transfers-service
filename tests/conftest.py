@@ -1,12 +1,19 @@
 """Test fixtures.
 
 Database tests run against a real PostgreSQL server, never mocks: the
-constraints, the trigger and the race-condition handling all live in the
-database. They use their own database ("<DB_NAME>_test"), created fresh for
-each run, so they never touch the data the API is serving.
+constraints, the trigger, the grants and the race-condition handling all
+live in the database. They use their own database ("<DB_NAME>_test"),
+created fresh for each run, so they never touch the data the API is serving.
+
+Two accounts, as in production:
+  * the owner (DB_USER / DB_PASSWORD) creates the database and sets up data;
+  * the API under test logs in as a throwaway user in the least-privilege
+    transfers_app group, so a missing GRANT fails the tests here instead of
+    breaking only in docker compose.
 """
 
 import os
+import secrets
 from dataclasses import replace
 from pathlib import Path
 
@@ -20,34 +27,53 @@ from app.config import Settings
 from app.main import create_app
 
 DB_DIR = Path(__file__).resolve().parent.parent / "db"
+APP_TEST_USER = "transfers_app_test"
 
 
 @pytest.fixture(scope="session")
-def settings() -> Settings:
+def owner_settings() -> Settings:
+    """Owner account, pointed at the test database."""
     if not os.environ.get("DB_PASSWORD"):
         pytest.skip("DB_* environment variables not set; skipping database tests")
     base = Settings.from_env()
-    return replace(base, db_name=f"{base.db_name}_test", pool_max_size=20)
+    return replace(base, db_name=f"{base.db_name}_test")
 
 
 @pytest.fixture(scope="session")
-def database(settings: Settings) -> Settings:
-    """Create an empty test database and load schema.sql into it."""
-    admin = replace(settings, db_name=settings.db_name.removesuffix("_test"))
-    with psycopg.connect(admin.conninfo(), autocommit=True) as conn:
-        name = sql.Identifier(settings.db_name)
+def database(owner_settings: Settings) -> Settings:
+    """Create an empty test database with schema.sql loaded, plus a
+    least-privilege login. Returns the settings the API should use."""
+    server = replace(owner_settings, db_name=owner_settings.db_name.removesuffix("_test"))
+    with psycopg.connect(server.conninfo(), autocommit=True) as conn:
+        name = sql.Identifier(owner_settings.db_name)
         conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name))
         conn.execute(sql.SQL("CREATE DATABASE {}").format(name))
-    with psycopg.connect(settings.conninfo(), autocommit=True) as conn:
+
+    password = secrets.token_urlsafe(24)
+    with psycopg.connect(owner_settings.conninfo(), autocommit=True) as conn:
         conn.execute((DB_DIR / "schema.sql").read_text())
-    return settings
+        user = sql.Identifier(APP_TEST_USER)
+        conn.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(user))
+        conn.execute(
+            sql.SQL("CREATE ROLE {} LOGIN PASSWORD {} IN ROLE transfers_app").format(
+                user, sql.Literal(password)
+            )
+        )
+    return replace(owner_settings, db_user=APP_TEST_USER, db_password=password, pool_max_size=20)
 
 
 @pytest.fixture
-def conn(database: Settings):
-    """A direct connection, with every table emptied before the test."""
-    with psycopg.connect(database.conninfo(), autocommit=True, row_factory=dict_row) as c:
+def conn(database: Settings, owner_settings: Settings):
+    """An owner connection for test setup, with every table emptied first."""
+    with psycopg.connect(owner_settings.conninfo(), autocommit=True, row_factory=dict_row) as c:
         c.execute("TRUNCATE transfers, recipients, customers RESTART IDENTITY CASCADE")
+        yield c
+
+
+@pytest.fixture
+def app_conn(database: Settings, conn):
+    """A connection as the API's least-privilege user (tables already emptied)."""
+    with psycopg.connect(database.conninfo(), autocommit=True, row_factory=dict_row) as c:
         yield c
 
 
