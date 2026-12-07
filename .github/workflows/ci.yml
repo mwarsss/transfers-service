@@ -54,6 +54,8 @@ jobs:
         run: uv run ruff check .
       - name: Check formatting
         run: uv run ruff format --check .
+      - name: Type-check (mypy --strict)
+        run: uv run mypy
       - name: Lint the CI workflows for security issues
         run: uvx zizmor==1.33.1 --offline .github/workflows
       - name: Run tests

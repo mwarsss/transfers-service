@@ -13,6 +13,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx>=0.28",
+    "mypy>=2.4.1",
     "pytest>=8.4",
     "ruff>=0.14",
 ]
@@ -39,3 +40,9 @@ ignore = ["S101"]  # assert is how pytest tests are written
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S105", "S106"]  # test-only dummy passwords
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+plugins = ["pydantic.mypy"]
+files = ["app"]

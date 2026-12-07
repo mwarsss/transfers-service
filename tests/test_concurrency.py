@@ -62,6 +62,6 @@ def test_simultaneous_retries_with_one_key_create_one_transfer(database, conn, p
 
     assert all(not isinstance(r, DomainError) for r in results), results
     assert sum(not r.replayed for r in results) == 1
-    assert len({r.transfer["id"] for r in results}) == 1
+    assert len({r.transfer.id for r in results}) == 1
     rows = conn.execute("SELECT amount FROM transfers").fetchall()
     assert rows == [{"amount": Decimal("100.00")}]

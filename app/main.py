@@ -7,12 +7,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, FastAPI, Header, Path, Query, Response
 from fastapi.responses import JSONResponse
 from psycopg import OperationalError
-from psycopg_pool import ConnectionPool, PoolTimeout
+from psycopg_pool import PoolTimeout
 
 from app import repository as repo
 from app import service
 from app.config import Settings
-from app.db import create_pool, get_pool
+from app.db import Pool, create_pool, get_pool
 from app.errors import register_error_handlers
 from app.log import configure_logging
 from app.middleware import RequestContextMiddleware
@@ -23,10 +23,16 @@ from app.models import (
     TransferList,
     TransferStatus,
 )
+from app.repository import TransferRecord
 
 router = APIRouter()
 
-Pool = Annotated[ConnectionPool, Depends(get_pool)]
+
+def to_response(record: TransferRecord) -> Transfer:
+    return Transfer.model_validate(record, from_attributes=True)
+
+
+PoolDep = Annotated[Pool, Depends(get_pool)]
 TransferId = Annotated[int, Path(gt=0, le=BIGINT_MAX)]
 CustomerId = Annotated[int, Path(gt=0, le=BIGINT_MAX)]
 IdempotencyKey = Annotated[
@@ -42,7 +48,7 @@ IdempotencyKey = Annotated[
 
 
 @router.get("/health", tags=["ops"])
-def health(pool: Pool) -> JSONResponse:
+def health(pool: PoolDep) -> JSONResponse:
     try:
         with pool.connection(timeout=2) as conn:
             repo.ping(conn)
@@ -55,41 +61,45 @@ def health(pool: Pool) -> JSONResponse:
 def create_transfer(
     body: CreateTransferRequest,
     response: Response,
-    pool: Pool,
+    pool: PoolDep,
     idempotency_key: IdempotencyKey = None,
-) -> dict:
+) -> Transfer:
     with pool.connection() as conn:
         result = service.create_transfer(conn, body, idempotency_key)
     if result.replayed:
         response.status_code = 200  # nothing new was created
         response.headers["Idempotent-Replayed"] = "true"
-    response.headers["Location"] = f"/transfers/{result.transfer['id']}"
-    return result.transfer
+    response.headers["Location"] = f"/transfers/{result.transfer.id}"
+    return to_response(result.transfer)
 
 
 @router.get("/transfers/{transfer_id}", response_model=Transfer, tags=["transfers"])
-def get_transfer(transfer_id: TransferId, pool: Pool) -> dict:
+def get_transfer(transfer_id: TransferId, pool: PoolDep) -> Transfer:
     with pool.connection() as conn:
-        return service.get_transfer(conn, transfer_id)
+        return to_response(service.get_transfer(conn, transfer_id))
 
 
 @router.patch("/transfers/{transfer_id}/cancel", response_model=Transfer, tags=["transfers"])
-def cancel_transfer(transfer_id: TransferId, pool: Pool) -> dict:
+def cancel_transfer(transfer_id: TransferId, pool: PoolDep) -> Transfer:
     with pool.connection() as conn:
-        return service.cancel_transfer(conn, transfer_id)
+        return to_response(service.cancel_transfer(conn, transfer_id))
 
 
 @router.get("/customers/{customer_id}/transfers", response_model=TransferList, tags=["transfers"])
 def list_customer_transfers(
     customer_id: CustomerId,
-    pool: Pool,
+    pool: PoolDep,
     status: Annotated[TransferStatus | None, Query()] = None,
-) -> dict:
+) -> TransferList:
     with pool.connection() as conn:
         transfers = service.list_customer_transfers(
             conn, customer_id, status.value if status else None
         )
-    return {"customer_id": customer_id, "count": len(transfers), "transfers": transfers}
+    return TransferList(
+        customer_id=customer_id,
+        count=len(transfers),
+        transfers=[to_response(t) for t in transfers],
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

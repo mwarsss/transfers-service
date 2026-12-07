@@ -8,6 +8,7 @@ the X-Request-ID header and the server logs, for support.
 """
 
 import logging
+from typing import Any
 
 import psycopg
 from fastapi import FastAPI, Request
@@ -45,16 +46,16 @@ def status_for(exc: DomainError) -> int:
 
 
 def error_response(
-    status_code: int, code: str, message: str, details: list[dict] | None = None
+    status_code: int, code: str, message: str, details: list[dict[str, str]] | None = None
 ) -> JSONResponse:
-    body: dict = {"code": code, "message": message}
+    body: dict[str, Any] = {"code": code, "message": message}
     if details:
         body["details"] = details
     body["requestId"] = request_id_var.get()
     return JSONResponse(status_code=status_code, content={"error": body})
 
 
-def _describe(error: dict) -> dict:
+def _describe(error: Any) -> dict[str, str]:
     """Turn one pydantic error into {"field": ..., "message": ...}."""
     location = [str(part) for part in error.get("loc", ())]
     source = location[0] if location else ""

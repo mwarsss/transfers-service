@@ -15,12 +15,12 @@ from app.exceptions import (
 )
 from app.fees import calculate_total
 from app.models import CreateTransferRequest
-from app.repository import Conn
+from app.repository import Conn, TransferRecord
 
 
 @dataclass(frozen=True)
 class CreateResult:
-    transfer: dict
+    transfer: TransferRecord
     replayed: bool  # True when an earlier request with the same Idempotency-Key is returned
 
 
@@ -57,7 +57,7 @@ def _explain_no_insert(
         existing = repo.get_transfer_by_idempotency_key(conn, request.customer_id, idempotency_key)
         if existing is not None:
             # Same request -> return the original; different -> refuse (IETF draft: 422).
-            same = (existing["recipient_id"], existing["amount"]) == (
+            same = (existing.recipient_id, existing.amount) == (
                 request.recipient_id,
                 request.amount,
             )
@@ -76,25 +76,27 @@ def _explain_no_insert(
     )
 
 
-def get_transfer(conn: Conn, transfer_id: int) -> dict:
+def get_transfer(conn: Conn, transfer_id: int) -> TransferRecord:
     row = repo.get_transfer(conn, transfer_id)
     if row is None:
         raise TransferNotFound(f"Transfer {transfer_id} does not exist.")
     return row
 
 
-def cancel_transfer(conn: Conn, transfer_id: int) -> dict:
+def cancel_transfer(conn: Conn, transfer_id: int) -> TransferRecord:
     row = repo.cancel_if_pending(conn, transfer_id)
     if row is not None:
         return row
     # Nothing was updated: find out why, to return the right status code.
     current = get_transfer(conn, transfer_id)  # raises 404 if it does not exist
     raise TransferNotCancellable(
-        f"Transfer {transfer_id} is {current['status']}; only PENDING transfers can be cancelled.",
+        f"Transfer {transfer_id} is {current.status}; only PENDING transfers can be cancelled.",
     )
 
 
-def list_customer_transfers(conn: Conn, customer_id: int, status: str | None) -> list[dict]:
+def list_customer_transfers(
+    conn: Conn, customer_id: int, status: str | None
+) -> list[TransferRecord]:
     if not repo.customer_exists(conn, customer_id):
         raise CustomerNotFound(f"Customer {customer_id} does not exist.")
     return repo.list_customer_transfers(conn, customer_id, status)
