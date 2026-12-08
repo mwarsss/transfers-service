@@ -194,8 +194,7 @@ On every push, CI ([`ci.yml`](.github/workflows/ci.yml)) runs:
 | HTTP | A client-supplied `X-Request-ID` is kept only if it is short and alphanumeric, so it can't inject log lines. `500` responses never include internals. |
 | Container | Non-root user, read-only filesystem, all Linux capabilities dropped, `no-new-privileges`. The database port is not published. |
 | Secrets | No real secrets are committed. Compose refuses to start without a `.env`, and the password is left out of the settings `repr`. |
-| Supply chain | Locked dependencies (`uv.lock`), images pinned by digest, and actions pinned by commit SHA, because a tag can be repointed: 76 of 77 `trivy-action` tags were in March 2026. `pip-audit` runs in CI. Dependabot is configured but paused until this submission has been reviewed. |
-
+| Supply chain | Locked dependencies (`uv.lock`), images pinned by digest, and actions pinned by commit SHA, because a tag can be repointed: in March 2026 attackers force-pushed 76 of 77 `trivy-action` tags to malicious code (CVE-2026-33634). `pip-audit` runs in CI. Dependabot is configured but paused until this submission has been reviewed. |
 ## Performance
 
 Requests per second, measured with [oha](https://github.com/hatoo/oha) on a
