@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="590" viewBox="0 0 880 590" role="img" aria-label="Database schema: customers, recipients, transfers">
+<title>Database schema: customers, recipients, transfers</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000"/></marker>
+<style>
+text { font-family: ui-monospace, Menlo, Consolas, &quot;DejaVu Sans Mono&quot;, monospace; fill: #000; }
+.box { fill: #fff; stroke: #000; stroke-width: 1.5; }
+.dash { fill: none; stroke: #000; stroke-width: 1.2; stroke-dasharray: 6 4; }
+.line { fill: none; stroke: #000; stroke-width: 1.5; }
+.dline { fill: none; stroke: #000; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.thick { fill: none; stroke: #000; stroke-width: 3.5; }
+</style>
+</defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<rect class="box" x="30" y="40" width="310" height="128" rx="4"/>
+<text x="42" y="61" font-size="14" font-weight="bold" text-anchor="start">customers</text>
+<path class="line" d="M30 72 H340"/>
+<text x="42" y="89" font-size="13" text-anchor="start">id</text>
+<text x="180" y="89" font-size="13" text-anchor="start">BIGINT</text>
+<text x="328" y="89" font-size="12" font-weight="bold" text-anchor="end">PK</text>
+<text x="42" y="113" font-size="13" text-anchor="start">full_name</text>
+<text x="180" y="113" font-size="13" text-anchor="start">TEXT</text>
+<text x="42" y="137" font-size="13" text-anchor="start">email</text>
+<text x="180" y="137" font-size="13" text-anchor="start">TEXT</text>
+<text x="328" y="137" font-size="12" font-weight="bold" text-anchor="end">UQ</text>
+<text x="42" y="161" font-size="13" text-anchor="start">created_at</text>
+<text x="180" y="161" font-size="13" text-anchor="start">TIMESTAMPTZ</text>
+<rect class="box" x="30" y="250" width="310" height="161" rx="4"/>
+<text x="42" y="271" font-size="14" font-weight="bold" text-anchor="start">recipients</text>
+<path class="line" d="M30 282 H340"/>
+<text x="42" y="299" font-size="13" text-anchor="start">id</text>
+<text x="180" y="299" font-size="13" text-anchor="start">BIGINT</text>
+<text x="328" y="299" font-size="12" font-weight="bold" text-anchor="end">PK</text>
+<text x="42" y="323" font-size="13" text-anchor="start">customer_id</text>
+<text x="180" y="323" font-size="13" text-anchor="start">BIGINT</text>
+<text x="328" y="323" font-size="12" font-weight="bold" text-anchor="end">FK</text>
+<text x="42" y="347" font-size="13" text-anchor="start">full_name</text>
+<text x="180" y="347" font-size="13" text-anchor="start">TEXT</text>
+<text x="42" y="371" font-size="13" text-anchor="start">created_at</text>
+<text x="180" y="371" font-size="13" text-anchor="start">TIMESTAMPTZ</text>
+<path class="line" d="M30 378 H340"/>
+<text x="42" y="398" font-size="12" text-anchor="start">UNIQUE (id, customer_id)</text>
+<rect class="box" x="450" y="40" width="410" height="400" rx="4"/>
+<text x="462" y="61" font-size="14" font-weight="bold" text-anchor="start">transfers</text>
+<path class="line" d="M450 72 H860"/>
+<text x="462" y="89" font-size="13" text-anchor="start">id</text>
+<text x="620" y="89" font-size="13" text-anchor="start">BIGINT</text>
+<text x="848" y="89" font-size="12" font-weight="bold" text-anchor="end">PK</text>
+<text x="462" y="113" font-size="13" text-anchor="start">customer_id</text>
+<text x="620" y="113" font-size="13" text-anchor="start">BIGINT</text>
+<text x="848" y="113" font-size="12" font-weight="bold" text-anchor="end">FK</text>
+<text x="462" y="137" font-size="13" text-anchor="start">recipient_id</text>
+<text x="620" y="137" font-size="13" text-anchor="start">BIGINT</text>
+<text x="848" y="137" font-size="12" font-weight="bold" text-anchor="end">FK</text>
+<text x="462" y="161" font-size="13" text-anchor="start">amount</text>
+<text x="620" y="161" font-size="13" text-anchor="start">NUMERIC(12,2)</text>
+<text x="462" y="185" font-size="13" text-anchor="start">fee</text>
+<text x="620" y="185" font-size="13" text-anchor="start">NUMERIC(12,2)</text>
+<text x="462" y="209" font-size="13" text-anchor="start">total</text>
+<text x="620" y="209" font-size="13" text-anchor="start">NUMERIC(12,2)</text>
+<text x="462" y="233" font-size="13" text-anchor="start">status</text>
+<text x="620" y="233" font-size="13" text-anchor="start">TEXT</text>
+<text x="462" y="257" font-size="13" text-anchor="start">idempotency_key</text>
+<text x="620" y="257" font-size="13" text-anchor="start">TEXT</text>
+<text x="462" y="281" font-size="13" text-anchor="start">created_at</text>
+<text x="620" y="281" font-size="13" text-anchor="start">TIMESTAMPTZ</text>
+<text x="462" y="305" font-size="13" text-anchor="start">updated_at</text>
+<text x="620" y="305" font-size="13" text-anchor="start">TIMESTAMPTZ</text>
+<path class="line" d="M450 312 H860"/>
+<text x="462" y="332" font-size="12" text-anchor="start">CHECK amount BETWEEN 10.00 AND 1000.00</text>
+<text x="462" y="351" font-size="12" text-anchor="start">CHECK fee &gt;= 2.00</text>
+<text x="462" y="370" font-size="12" text-anchor="start">CHECK total = amount + fee</text>
+<text x="462" y="389" font-size="12" text-anchor="start">CHECK status: PENDING PAID FAILED CANCELLED</text>
+<text x="462" y="408" font-size="12" text-anchor="start">UNIQUE (customer_id, idempotency_key)</text>
+<text x="462" y="427" font-size="12" text-anchor="start">TRIGGER transfers_guard_update</text>
+<path class="line" d="M30 318 H14 V84 H30" marker-end="url(#arrow)"/>
+<text x="25" y="79" font-size="12" font-weight="bold" text-anchor="end">1</text>
+<text x="25" y="313" font-size="12" font-weight="bold" text-anchor="end">N</text>
+<path class="line" d="M450 108 H395 V84 H340" marker-end="url(#arrow)"/>
+<text x="346" y="79" font-size="12" font-weight="bold" text-anchor="start">1</text>
+<text x="436" y="103" font-size="12" font-weight="bold" text-anchor="end">N</text>
+<path class="thick" d="M444 104 V142"/>
+<path class="thick" d="M346 284 V328"/>
+<path class="thick" d="M444 131 H415 V306 H354" marker-end="url(#arrow)"/>
+<text x="354" y="298" font-size="12" font-weight="bold" text-anchor="start">1</text>
+<text x="436" y="149" font-size="12" font-weight="bold" text-anchor="end">N</text>
+<path class="line" d="M30 500 H90"/>
+<text x="100" y="504" font-size="12" text-anchor="start">foreign key (N rows reference 1 row)</text>
+<path class="thick" d="M30 526 H90"/>
+<text x="100" y="530" font-size="12" text-anchor="start">composite foreign key (recipient_id, customer_id) to recipients (id, customer_id):</text>
+<text x="100" y="548" font-size="12" text-anchor="start">a transfer's recipient must belong to the same customer</text>
+<text x="30" y="576" font-size="12" text-anchor="start">PK primary key, FK foreign key, UQ unique (customers: on lower(email))</text>
+</svg>

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="880" viewBox="0 0 880 880" role="img" aria-label="Architecture: client, API container, database container">
+<title>Architecture: client, API container, database container</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000"/></marker>
+<style>
+text { font-family: ui-monospace, Menlo, Consolas, &quot;DejaVu Sans Mono&quot;, monospace; fill: #000; }
+.box { fill: #fff; stroke: #000; stroke-width: 1.5; }
+.dash { fill: none; stroke: #000; stroke-width: 1.2; stroke-dasharray: 6 4; }
+.line { fill: none; stroke: #000; stroke-width: 1.5; }
+.dline { fill: none; stroke: #000; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.thick { fill: none; stroke: #000; stroke-width: 3.5; }
+</style>
+</defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<rect class="box" x="330" y="20" width="220" height="50" rx="4"/>
+<text x="440" y="41" font-size="13" font-weight="bold" text-anchor="middle">Client</text>
+<text x="440" y="59" font-size="12" text-anchor="middle">app, curl, scripts/demo.sh</text>
+<path class="line" d="M440 70 V122" marker-end="url(#arrow)"/>
+<text x="452" y="101" font-size="12" text-anchor="start">HTTP :8000, JSON</text>
+<rect class="dash" x="20" y="124" width="840" height="494" rx="4"/>
+<text x="36" y="146" font-size="13" font-weight="bold" text-anchor="start">api container</text>
+<text x="160" y="146" font-size="12" text-anchor="start">non-root, read-only filesystem, no Linux capabilities</text>
+<rect class="box" x="50" y="166" width="540" height="50" rx="4"/>
+<text x="64" y="187" font-size="13" font-weight="bold" text-anchor="start">uvicorn</text>
+<text x="64" y="205" font-size="12" text-anchor="start">WEB_CONCURRENCY worker processes, uvloop + httptools</text>
+<rect class="box" x="50" y="240" width="540" height="50" rx="4"/>
+<text x="64" y="261" font-size="13" font-weight="bold" text-anchor="start">middleware.py</text>
+<text x="64" y="279" font-size="12" text-anchor="start">request id, security headers, 16 KiB body cap, safe 500</text>
+<path class="line" d="M320 216 V240" marker-end="url(#arrow)"/>
+<rect class="box" x="50" y="314" width="540" height="50" rx="4"/>
+<text x="64" y="335" font-size="13" font-weight="bold" text-anchor="start">main.py</text>
+<text x="64" y="353" font-size="12" text-anchor="start">routes: validate input (models.py), shape the response</text>
+<path class="line" d="M320 290 V314" marker-end="url(#arrow)"/>
+<rect class="box" x="50" y="388" width="540" height="50" rx="4"/>
+<text x="64" y="409" font-size="13" font-weight="bold" text-anchor="start">service.py</text>
+<text x="64" y="427" font-size="12" text-anchor="start">business rules and fees (fees.py), raises domain errors</text>
+<path class="line" d="M320 364 V388" marker-end="url(#arrow)"/>
+<rect class="box" x="50" y="462" width="540" height="50" rx="4"/>
+<text x="64" y="483" font-size="13" font-weight="bold" text-anchor="start">repository.py</text>
+<text x="64" y="501" font-size="12" text-anchor="start">all SQL, bound parameters, typed TransferRecord rows</text>
+<path class="line" d="M320 438 V462" marker-end="url(#arrow)"/>
+<rect class="box" x="50" y="536" width="540" height="50" rx="4"/>
+<text x="64" y="557" font-size="13" font-weight="bold" text-anchor="start">db.py</text>
+<text x="64" y="575" font-size="12" text-anchor="start">connection pool (1 to 10), each checked before use</text>
+<path class="line" d="M320 512 V536" marker-end="url(#arrow)"/>
+<rect class="box" x="640" y="240" width="190" height="50" rx="4"/>
+<text x="654" y="261" font-size="13" font-weight="bold" text-anchor="start">log.py</text>
+<text x="654" y="279" font-size="12" text-anchor="start">JSON lines, request id</text>
+<path class="line" d="M590 265 H640" marker-end="url(#arrow)"/>
+<rect class="box" x="640" y="314" width="190" height="124" rx="4"/>
+<text x="654" y="338" font-size="13" font-weight="bold" text-anchor="start">errors.py</text>
+<text x="654" y="355" font-size="12" text-anchor="start">domain error to</text>
+<text x="654" y="372" font-size="12" text-anchor="start">HTTP status and one</text>
+<text x="654" y="389" font-size="12" text-anchor="start">JSON error format</text>
+<text x="654" y="406" font-size="12" text-anchor="start">400 404 409 422 503</text>
+<path class="dline" d="M590 413 H640" marker-end="url(#arrow)"/>
+<text x="598" y="406" font-size="12" text-anchor="start">raises</text>
+<path class="dline" d="M640 339 H590" marker-end="url(#arrow)"/>
+<text x="598" y="332" font-size="12" text-anchor="start">error</text>
+<path class="line" d="M320 586 V688" marker-end="url(#arrow)"/>
+<text x="332" y="634" font-size="12" text-anchor="start">login transfers_api (least privilege)</text>
+<text x="332" y="651" font-size="12" text-anchor="start">statement_timeout 5 s, compose network only</text>
+<rect class="dash" x="20" y="690" width="840" height="160" rx="4"/>
+<text x="36" y="712" font-size="13" font-weight="bold" text-anchor="start">db container</text>
+<text x="150" y="712" font-size="12" text-anchor="start">postgres:17-alpine, port not published, volume pgdata</text>
+<rect class="box" x="50" y="730" width="540" height="96" rx="4"/>
+<text x="64" y="752" font-size="13" font-weight="bold" text-anchor="start">PostgreSQL 17</text>
+<text x="64" y="769" font-size="12" text-anchor="start">CHECK constraints, composite foreign key</text>
+<text x="64" y="786" font-size="12" text-anchor="start">lifecycle trigger (transfers_guard_update)</text>
+<text x="64" y="803" font-size="12" text-anchor="start">column-level grants for the API role</text>
+<rect class="box" x="640" y="730" width="190" height="96" rx="4"/>
+<text x="654" y="752" font-size="13" font-weight="bold" text-anchor="start">init, first start</text>
+<text x="654" y="769" font-size="12" text-anchor="start">01 schema.sql</text>
+<text x="654" y="786" font-size="12" text-anchor="start">02 seed.sql</text>
+<text x="654" y="803" font-size="12" text-anchor="start">03 app-user.sh</text>
+<path class="line" d="M640 778 H590" marker-end="url(#arrow)"/>
+</svg>

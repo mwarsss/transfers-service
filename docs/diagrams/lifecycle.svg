@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="330" viewBox="0 0 880 330" role="img" aria-label="Transfer status lifecycle">
+<title>Transfer status lifecycle</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000"/></marker>
+<style>
+text { font-family: ui-monospace, Menlo, Consolas, &quot;DejaVu Sans Mono&quot;, monospace; fill: #000; }
+.box { fill: #fff; stroke: #000; stroke-width: 1.5; }
+.dash { fill: none; stroke: #000; stroke-width: 1.2; stroke-dasharray: 6 4; }
+.line { fill: none; stroke: #000; stroke-width: 1.5; }
+.dline { fill: none; stroke: #000; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.thick { fill: none; stroke: #000; stroke-width: 3.5; }
+</style>
+</defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<circle cx="50" cy="150" r="8" fill="#000"/>
+<path class="line" d="M58 150 H170" marker-end="url(#arrow)"/>
+<text x="66" y="140" font-size="12" text-anchor="start">POST /transfers</text>
+<rect class="box" x="170" y="125" width="160" height="50" rx="4"/>
+<text x="250" y="155" font-size="14" font-weight="bold" text-anchor="middle">PENDING</text>
+<rect class="box" x="640" y="40" width="190" height="50" rx="4"/>
+<rect class="box" x="644" y="44" width="182" height="42" rx="2"/>
+<text x="735" y="70" font-size="14" font-weight="bold" text-anchor="middle">PAID</text>
+<path class="line" d="M330 150 H380 V65 H640" marker-end="url(#arrow)"/>
+<text x="392" y="58" font-size="12" text-anchor="start">payment processor</text>
+<rect class="box" x="640" y="125" width="190" height="50" rx="4"/>
+<rect class="box" x="644" y="129" width="182" height="42" rx="2"/>
+<text x="735" y="155" font-size="14" font-weight="bold" text-anchor="middle">FAILED</text>
+<path class="line" d="M330 150 H380 V150 H640" marker-end="url(#arrow)"/>
+<text x="392" y="143" font-size="12" text-anchor="start">payment processor</text>
+<rect class="box" x="640" y="210" width="190" height="50" rx="4"/>
+<rect class="box" x="644" y="214" width="182" height="42" rx="2"/>
+<text x="735" y="240" font-size="14" font-weight="bold" text-anchor="middle">CANCELLED</text>
+<path class="line" d="M330 150 H380 V235 H640" marker-end="url(#arrow)"/>
+<text x="392" y="228" font-size="12" text-anchor="start">PATCH /transfers/{id}/cancel</text>
+<text x="30" y="285" font-size="12" text-anchor="start">Double border: final. The trigger rejects any later status change and any change to</text>
+<text x="30" y="302" font-size="12" text-anchor="start">amount, fee, total or parties. Cancel is UPDATE ... WHERE status = 'PENDING', so it wins once.</text>
+</svg>

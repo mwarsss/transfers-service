@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="350" viewBox="0 0 880 350" role="img" aria-label="Database roles and grants">
+<title>Database roles and grants</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000"/></marker>
+<style>
+text { font-family: ui-monospace, Menlo, Consolas, &quot;DejaVu Sans Mono&quot;, monospace; fill: #000; }
+.box { fill: #fff; stroke: #000; stroke-width: 1.5; }
+.dash { fill: none; stroke: #000; stroke-width: 1.2; stroke-dasharray: 6 4; }
+.line { fill: none; stroke: #000; stroke-width: 1.5; }
+.dline { fill: none; stroke: #000; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.thick { fill: none; stroke: #000; stroke-width: 3.5; }
+</style>
+</defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<rect class="box" x="20" y="30" width="230" height="80" rx="4"/>
+<text x="34" y="54" font-size="13" font-weight="bold" text-anchor="start">transfers_owner</text>
+<text x="34" y="71" font-size="12" text-anchor="start">LOGIN, owns the tables</text>
+<text x="34" y="88" font-size="12" text-anchor="start">schema, seed and tests</text>
+<rect class="box" x="325" y="30" width="230" height="80" rx="4"/>
+<text x="339" y="54" font-size="13" font-weight="bold" text-anchor="start">transfers_app</text>
+<text x="339" y="71" font-size="12" text-anchor="start">NOLOGIN group role</text>
+<text x="339" y="88" font-size="12" text-anchor="start">holds the grants</text>
+<rect class="box" x="630" y="30" width="230" height="80" rx="4"/>
+<text x="644" y="54" font-size="13" font-weight="bold" text-anchor="start">transfers_api</text>
+<text x="644" y="71" font-size="12" text-anchor="start">LOGIN, member of</text>
+<text x="644" y="88" font-size="12" text-anchor="start">transfers_app; used by the API</text>
+<path class="line" d="M250 70 H325" marker-end="url(#arrow)"/>
+<text x="287" y="62" font-size="11" text-anchor="middle">GRANT</text>
+<path class="line" d="M630 70 H555" marker-end="url(#arrow)"/>
+<text x="592" y="62" font-size="11" text-anchor="middle">IN ROLE</text>
+<path class="line" d="M440 110 V150" marker-end="url(#arrow)"/>
+<rect class="box" x="170" y="150" width="540" height="176" rx="4"/>
+<text x="186" y="176" font-size="13" font-weight="bold" text-anchor="start">Granted</text>
+<text x="186" y="195" font-size="12" text-anchor="start">SELECT</text>
+<text x="256" y="195" font-size="12" text-anchor="start">customers, recipients</text>
+<text x="186" y="214" font-size="12" text-anchor="start">SELECT</text>
+<text x="256" y="214" font-size="12" text-anchor="start">transfers</text>
+<text x="186" y="233" font-size="12" text-anchor="start">INSERT</text>
+<text x="256" y="233" font-size="12" text-anchor="start">transfers</text>
+<text x="186" y="252" font-size="12" text-anchor="start">UPDATE</text>
+<text x="256" y="252" font-size="12" text-anchor="start">transfers (status, updated_at) only</text>
+<text x="186" y="290" font-size="13" font-weight="bold" text-anchor="start">Not granted</text>
+<text x="186" y="309" font-size="12" text-anchor="start">DELETE, TRUNCATE, ALTER, DROP, UPDATE of any other column</text>
+</svg>
